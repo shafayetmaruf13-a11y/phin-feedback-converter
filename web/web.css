@@ -24,3 +24,4 @@ input[type="password"] {
 }
 .button[disabled] { opacity: .6; cursor: progress; }
 .download-buttons { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: .75rem; }
+.nav-button[aria-current="page"] { border-bottom-color: var(--brand-text); }

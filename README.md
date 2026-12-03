@@ -201,10 +201,10 @@ The same conversion code also runs as a web page, with nothing to install:
 How it works:
 
 - The page runs Python in the browser (Pyodide) and uses `phin/web.py`. Survey files are read in the browser and are **never uploaded**; the page's security policy only allows it to contact this site and the pinned Python runtime on cdn.jsdelivr.net.
-- On first use, each person loads the clinic's `settings.json` (send it to them privately) and chooses a password of at least 10 characters. The settings are stored in that browser, encrypted with the password (PBKDF2-SHA256, 600,000 rounds, then AES-GCM). They must enter the password every time they open the page.
+- On first use, each person chooses a password of at least 10 characters, then fills in their own **Settings** page (sites, surgeons, PHIN codes). A random ID secret is created for that browser. The settings are stored only in that browser, encrypted with the password (PBKDF2-SHA256, 600,000 rounds, then AES-GCM). They must enter the password every time they open the page.
+- Each browser has its own ID secret, so the same response converted by two different people gets two different `UNIQUE_FEEDBACK_ID`s. To share one secret, use **Download settings.json** on the Settings page and have others load it there (privately; the file contains the secret).
 - After 5 wrong passwords the page waits 5 minutes. It locks after 30 minutes without use, or when **Lock** is pressed.
-- Forgotten password: use "Set up again" with the `settings.json` file. Nobody can recover the old password.
-- New settings: send the new `settings.json`; people load it with **Settings file** at the top (their password stays the same).
+- Forgotten password: **Start again** clears that browser's settings; fill them in again or load a backup `settings.json`. Nobody can recover the old password.
 
 Build locally: `python tools/build_web.py build/web`, then serve `build/web` with `python -m http.server`.
 The **Pages** workflow rebuilds both links whenever `main` or `dev` changes.

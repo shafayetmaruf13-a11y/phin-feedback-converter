@@ -25,7 +25,8 @@
         </span>
       </span>
       <nav aria-label="Main" id="nav" hidden>
-        <button type="button" class="nav-button" id="nav-settings">Settings file</button>
+        <button type="button" class="nav-button" id="nav-convert">Convert</button>
+        <button type="button" class="nav-button" id="nav-settings">Settings</button>
         <button type="button" class="nav-button" id="nav-lock">Lock</button>
       </nav>
     </div>
@@ -43,26 +44,20 @@
       <div id="loading-error" class="notice notice-error" role="alert" hidden></div>
     </section>
 
-    <!-- First time on this browser: load settings and choose a password -->
+    <!-- First time on this browser: choose a password -->
     <section id="view-setup" hidden>
-      <h1 id="setup-title">Set up this browser</h1>
-      <p>You need the clinic's <strong>settings.json</strong> file (ask the person who manages the converter) and a password of your choice.
-        The settings are locked with your password and kept only in this browser.</p>
+      <h1>Set up this browser</h1>
+      <p>Choose a password. Your settings (clinic locations, surgeons and PHIN codes) are locked with it and kept only in this browser.
+        Next you'll fill them in on the Settings page.</p>
       <div id="setup-error" class="notice notice-error" role="alert" hidden></div>
       <form id="setup-form" class="card auth-box" novalidate>
-        <label class="field-label" for="setup-file">Settings file (settings.json)</label>
-        <input type="file" id="setup-file" accept=".json,application/json" required>
-        <p id="setup-file-info" class="hint" aria-live="polite"></p>
-        <div id="setup-password-fields">
         <label class="field-label" for="setup-password">Choose a password</label>
         <p class="hint">At least 10 characters. You'll need it every time you open the converter.</p>
         <input type="password" id="setup-password" autocomplete="new-password" minlength="10" required>
         <label class="field-label" for="setup-confirm">Password again</label>
         <input type="password" id="setup-confirm" autocomplete="new-password" minlength="10" required>
-        </div>
-        <p class="form-actions"><button type="submit" class="button">Save and continue</button></p>
+        <p class="form-actions"><button type="submit" class="button">Continue</button></p>
       </form>
-      <p class="hint" id="setup-cancel-wrap" hidden><button type="button" class="link-button" id="setup-cancel">Cancel and keep my current settings</button></p>
     </section>
 
     <!-- Returning: unlock with the password -->
@@ -74,7 +69,8 @@
         <input type="password" id="unlock-password" autocomplete="current-password" required>
         <p class="form-actions"><button type="submit" class="button">Unlock</button></p>
       </form>
-      <p class="hint">Forgot your password? <button type="button" class="link-button" id="forgot">Set up again with the settings.json file</button>.</p>
+      <p class="hint">Forgot your password? <button type="button" class="link-button" id="forgot">Start again</button>
+        (this clears the settings saved in this browser; you'll need to fill them in again or load a backup).</p>
     </section>
 
     <!-- Unlocked: convert -->
@@ -84,7 +80,7 @@
       <div id="settings-missing" class="notice notice-error" role="alert" hidden>
         <p class="notice-title"><span class="tag tag-error">Settings incomplete</span> No Excel file can be made until these are filled in:</p>
         <ul id="settings-missing-list"></ul>
-        <p>Ask the person who manages the converter for an updated settings.json, then use <strong>Settings file</strong> at the top.</p>
+        <p><button type="button" class="link-button" id="missing-settings">Fill them in on the Settings page</button>.</p>
       </div>
       <form id="convert-form" class="card" novalidate>
         <label class="field-label" for="convert-file">Set 1 export (.xlsx)</label>
@@ -99,6 +95,24 @@
       </form>
       <div id="convert-error" class="notice notice-error" role="alert" hidden></div>
       <div id="results" hidden></div>
+    </section>
+
+    <!-- Unlocked: edit settings -->
+    <section id="view-settings" hidden>
+      <h1>Settings</h1>
+      <p class="hint">Saved only in this browser, locked with your password.</p>
+      <div id="settings-status" class="notice notice-success" role="status" hidden></div>
+      <div id="settings-error" class="notice notice-error" role="alert" hidden></div>
+      <form id="settings-form" novalidate></form>
+      <section class="card">
+        <h2>Backup</h2>
+        <p class="hint">Download your settings to keep a copy or to use them on another computer. The file includes the
+          secret used to make feedback IDs, so keep it private.</p>
+        <p class="form-actions"><button type="button" class="button button-secondary" id="settings-export">Download settings.json</button></p>
+        <label class="field-label" for="settings-import">Load settings from a settings.json file</label>
+        <p class="hint">This replaces everything on this page, including the ID secret.</p>
+        <input type="file" id="settings-import" accept=".json,application/json">
+      </section>
     </section>
   </main>
 

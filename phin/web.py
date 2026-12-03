@@ -7,13 +7,14 @@ Excel files as bytes.
 """
 
 import json
+import secrets
 from datetime import date, datetime
 from io import BytesIO
 
 from . import APP_VERSION
 from .convert import DATE_FORMATS, ERROR, convert_rows
 from .excel_io import MissingColumnsError, Set1Error, read_set1, write_set2
-from .settings import _merge, missing_required
+from .settings import FIXED_FIELDS, Q_COMPLETED_FIELDS, _merge, apply_form, missing_required
 
 ISSUES_SHOWN = 200
 
@@ -30,13 +31,12 @@ def parse_settings(text):
     try:
         data = json.loads(text.lstrip("﻿"))
     except ValueError as exc:
-        raise WebSettingsError("This isn't a valid settings.json file. Ask for a fresh copy.") from exc
+        raise WebSettingsError("This isn't a valid settings.json file.") from exc
     if not isinstance(data, dict) or "sites" not in data or "surgeons" not in data:
-        raise WebSettingsError("This file doesn't contain PHIN converter settings. Ask for the right settings.json.")
+        raise WebSettingsError("This file doesn't contain FeedbackBridge settings.")
     settings = _merge(data)
     if not str(settings.get("id_secret", "")).strip():
-        raise WebSettingsError("This settings.json has no ID secret, so feedback IDs wouldn't match the clinic's. "
-                               "Ask for the clinic's settings.json.")
+        raise WebSettingsError("This settings.json has no ID secret, so it can't be used.")
     if settings["set1_date_format"] not in DATE_FORMATS:
         settings["set1_date_format"] = next(iter(DATE_FORMATS))
     return settings
@@ -54,6 +54,50 @@ def check_settings(text):
         "missing": missing_required(settings),
         "date_format": settings["set1_date_format"],
     })
+
+
+def new_settings():
+    """Settings text for a browser being set up from scratch, with a new random ID secret."""
+    settings = _merge({})
+    settings["id_secret"] = secrets.token_hex(16)
+    return json.dumps(settings, indent=2, ensure_ascii=False)
+
+
+def settings_form(settings_text):
+    """JSON describing the settings page: every editable value, never the secret."""
+    settings = parse_settings(settings_text)
+    return json.dumps({
+        "fixed": [[key, label, required, str(settings.get(key, ""))] for key, label, required in FIXED_FIELDS],
+        "q_completed": [[key, label, str(settings["q_completed_codes"].get(key, ""))] for key, label in Q_COMPLETED_FIELDS],
+        "id_hash_length": str(settings.get("id_hash_length", "")),
+        "date_format": settings["set1_date_format"],
+        "sites": [[name, str(value)] for name, value in settings["sites"].items()],
+        "surgeons": [[name, str(value)] for name, value in settings["surgeons"].items()],
+    })
+
+
+class _Form:
+    """The page's form values (a dict of strings and lists) with the interface apply_form expects."""
+
+    def __init__(self, values):
+        self._values = values
+
+    def get(self, key, default=""):
+        value = self._values.get(key, default)
+        return value if isinstance(value, str) else default
+
+    def getlist(self, key):
+        value = self._values.get(key, [])
+        return [str(item) for item in value] if isinstance(value, list) else []
+
+
+def save_form(form_json, settings_text):
+    """Apply the settings page. Returns {"settings": new text} or {"errors": [...]}. The secret is kept."""
+    current = parse_settings(settings_text)
+    new, _sites, _surgeons, errors = apply_form(_Form(json.loads(form_json)), current)
+    if errors:
+        return json.dumps({"errors": errors})
+    return json.dumps({"settings": json.dumps(new, indent=2, ensure_ascii=False)})
 
 
 def date_formats():

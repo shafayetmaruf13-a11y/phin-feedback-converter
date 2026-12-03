@@ -2,7 +2,7 @@
 //
 // The conversion is the same Python code as the desktop app (phin/), run in
 // this browser by Pyodide. Survey files are read here and never sent anywhere.
-// The clinic's settings.json is kept in this browser's storage, encrypted
+// Each person's settings are kept in this browser's storage, encrypted
 // with the user's password (PBKDF2-SHA256 + AES-GCM); it is decrypted into
 // memory only while the page is unlocked.
 "use strict";
@@ -24,11 +24,13 @@ let vaultSalt = null;
 let idleTimer = null;
 
 const $ = (id) => document.getElementById(id);
-const VIEWS = ["view-loading", "view-setup", "view-locked", "view-convert"];
+const VIEWS = ["view-loading", "view-setup", "view-locked", "view-convert", "view-settings"];
 
 function show(view) {
   for (const id of VIEWS) $(id).hidden = id !== view;
-  $("nav").hidden = view !== "view-convert";
+  $("nav").hidden = view !== "view-convert" && view !== "view-settings";
+  $("nav-convert").setAttribute("aria-current", view === "view-convert" ? "page" : "false");
+  $("nav-settings").setAttribute("aria-current", view === "view-settings" ? "page" : "false");
 }
 
 function showError(id, message) {
@@ -115,7 +117,7 @@ async function start() {
     show("view-locked");
     $("unlock-password").focus();
   } else {
-    openSetup(false);
+    openSetup();
   }
 }
 
@@ -137,71 +139,179 @@ function buildDateChoices() {
 
 // ------------------------------------------------------------ setup
 
-let setupText = null;
-let replacingSettings = false;  // true: load a new settings file, keeping the current password
-
-function openSetup(replacing) {
-  setupText = null;
-  replacingSettings = replacing;
-  $("setup-password-fields").hidden = replacing;
+function openSetup() {
   $("setup-form").reset();
-  $("setup-file-info").textContent = "";
   clearError("setup-error");
-  $("setup-title").textContent = replacing ? "Load a settings file" : "Set up this browser";
-  $("setup-cancel-wrap").hidden = !replacing;
   show("view-setup");
+  $("setup-password").focus();
 }
-
-$("setup-file").addEventListener("change", async () => {
-  setupText = null;
-  clearError("setup-error");
-  $("setup-file-info").textContent = "";
-  const file = $("setup-file").files[0];
-  if (!file) return;
-  if (file.size > 1024 * 1024) { showError("setup-error", "That file is too big to be a settings.json."); return; }
-  const text = await file.text();
-  const summary = JSON.parse(web.check_settings(text));
-  if (summary.error) { showError("setup-error", summary.error); return; }
-  setupText = text;
-  $("setup-file-info").textContent = `Settings found: ${summary.sites} clinic location(s), ${summary.surgeons} surgeon(s).`;
-});
 
 $("setup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   clearError("setup-error");
   const password = $("setup-password").value;
-  if (!setupText) {
-    showError("setup-error", $("setup-file").files.length
-      ? "That settings file can't be used (see the message above the button). Choose the settings.json you were given."
-      : "No settings file chosen yet. Click \"Choose File\" and pick the settings.json you were given, then press Save and continue.");
-    $("setup-file").focus();
-    return;
-  }
-  if (replacingSettings && vaultKey) {
-    settingsText = setupText;
-    setupText = null;
-    if (!(await saveVault(settingsText))) {
-      showError("setup-error", "This browser won't let the page save the settings. They'll be used until you close the page.");
-    }
-    unlocked();
-    return;
-  }
   if (password.length < MIN_PASSWORD) { showError("setup-error", `The password must be at least ${MIN_PASSWORD} characters.`); return; }
   if (password !== $("setup-confirm").value) { showError("setup-error", "The two passwords don't match."); return; }
   vaultSalt = crypto.getRandomValues(new Uint8Array(16));
   vaultKey = await deriveKey(password, vaultSalt, PBKDF2_ITERATIONS);
-  settingsText = setupText;
-  setupText = null;
-  if (!(await saveVault(settingsText))) {
-    showError("setup-error", "This browser won't let the page save the settings (private window or blocked storage). " +
-      "You can convert now, but you'll need to set up again next time.");
-  }
-  storageRemove(FAILS_KEY);
+  settingsText = web.new_settings();
   $("setup-form").reset();
-  unlocked();
+  storageRemove(FAILS_KEY);
+  const saved = await saveVault(settingsText);
+  openSettings();
+  if (!saved) {
+    showError("settings-error", "This browser won't let the page save settings (private window or blocked storage). " +
+      "They'll be used until you close the page.");
+  }
 });
 
-$("setup-cancel").addEventListener("click", () => { setupText = null; replacingSettings = false; unlocked(); });
+// ------------------------------------------------------------ settings page
+
+const DATE_HINT = "This is pre-selected on the Convert page. You choose the actual format each time you convert a file.";
+
+function textInput(name, value, label, extra = {}) {
+  return el("input", { type: "text", name, value, autocomplete: "off", "aria-label": label, ...extra });
+}
+
+function editRow(kind, name, value) {
+  const isSite = kind === "site";
+  const remove = el("button", { type: "button", class: "link-button" }, "Remove");
+  const row = el("tr", {},
+    el("td", {}, textInput(kind + "_name", name, isSite ? "Clinic location" : "Surgeon name",
+      { placeholder: isSite ? "Location name" : "Surgeon name" })),
+    el("td", {}, textInput(kind + "_value", value, isSite ? "PHIN site ID" : "GMC number",
+      isSite ? { placeholder: "PHIN site ID" } : { placeholder: "7 digits", inputmode: "numeric", maxlength: "7" })),
+    el("td", {}, remove));
+  remove.addEventListener("click", () => row.remove());
+  return row;
+}
+
+function editTable(kind, rows, headers, addLabel) {
+  const body = el("tbody", {}, ...rows.map(([name, value]) => editRow(kind, name, value)));
+  if (!rows.length) body.append(editRow(kind, "", ""));
+  const add = el("button", { type: "button", class: "button button-secondary" }, addLabel);
+  add.addEventListener("click", () => {
+    const row = editRow(kind, "", "");
+    body.append(row);
+    row.querySelector("input").focus();
+  });
+  return [el("div", { class: "table-scroll" }, el("table", { class: "edit-table" },
+    el("thead", {}, el("tr", {}, ...headers.map((h) => el("th", { scope: "col" }, h)))), body)),
+    el("p", {}, add)];
+}
+
+function field(key, label, required, value, hint) {
+  const input = textInput(key, value, label, { id: "set-" + key });
+  input.removeAttribute("aria-label");
+  return el("div", { class: "field" },
+    el("label", { for: "set-" + key, class: "field-label" }, label, required ? " " : null,
+      required ? el("span", { class: "required" }, "required") : null),
+    input, hint ? el("p", { class: "hint" }, hint) : null);
+}
+
+function openSettings(message) {
+  const form = JSON.parse(web.settings_form(settingsText));
+  const dates = el("fieldset", { class: "choices" }, el("legend", { class: "field-label" }, "Default date format"),
+    el("p", { class: "hint" }, DATE_HINT));
+  for (const [key, description] of JSON.parse(web.date_formats())) {
+    const input = el("input", { type: "radio", name: "set1_date_format", value: key });
+    input.checked = key === form.date_format;
+    dates.append(el("label", { class: "checkbox" }, input, el("span", {}, el("strong", {}, key), " — " + description)));
+  }
+  const hints = { collection: "PHIN codes: 1 SMS / text / app · 2 tablet or kiosk at discharge · 3 paper at discharge · " +
+    "4 paper sent home · 5 telephone · 6 online once home · 7 other" };
+  const save = el("button", { type: "submit", class: "button" }, "Save settings");
+  const cancel = el("button", { type: "button", class: "button button-secondary" }, "Cancel");
+  cancel.addEventListener("click", unlocked);
+  $("settings-form").replaceChildren(
+    el("section", { class: "card" }, el("h2", {}, "Set 1 export"), dates),
+    el("section", { class: "card" }, el("h2", {}, "Fixed values"),
+      el("p", { class: "hint" }, "Fields marked required must be filled in before a file can be downloaded."),
+      el("div", { class: "field-grid" },
+        ...form.fixed.map(([key, label, required, value]) => field(key, label, required, value, hints[key])),
+        field("id_hash_length", "UNIQUE_FEEDBACK_ID hash length (8–64)", false, form.id_hash_length,
+          "Default 16. Changing this or the prefix changes every ID.")),
+      el("h3", {}, "Q_COMPLETED codes ", el("span", { class: "required" }, "required")),
+      el("div", { class: "field-grid" },
+        ...form.q_completed.map(([key, label, value]) => field("q_completed_" + key, label, false, value)))),
+    el("section", { class: "card" }, el("h2", {}, "Sites"),
+      el("p", { class: "hint" }, "Clinic location exactly as patients choose it in the survey → PHIN site ID. " +
+        "Case and extra spaces are ignored."),
+      ...editTable("site", form.sites, ["Clinic location", "PHIN site ID", ""], "Add a site")),
+    el("section", { class: "card" }, el("h2", {}, "Surgeons"),
+      el("p", { class: "hint" }, "Surgeon name as it appears in the survey → 7-digit GMC number (digits only; " +
+        "the converter adds the \"C\"). Titles such as Mr or Dr are ignored when matching."),
+      ...editTable("surgeon", form.surgeons, ["Surgeon name", "GMC number", ""], "Add a surgeon")),
+    el("p", { class: "form-actions" }, save, cancel));
+  clearError("settings-error");
+  const status = $("settings-status");
+  status.replaceChildren(el("p", { class: "notice-title" }, el("span", { class: "tag tag-success" }, "Done"), " " + (message || "")));
+  status.hidden = !message;
+  $("settings-import").value = "";
+  show("view-settings");
+  resetIdleTimer();
+}
+
+$("settings-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  $("settings-status").hidden = true;
+  clearError("settings-error");
+  const values = {};
+  for (const input of $("settings-form").querySelectorAll("input")) {
+    if (input.type === "radio") { if (input.checked) values[input.name] = input.value; continue; }
+    if (/_(name|value)$/.test(input.name) && /^(site|surgeon)_/.test(input.name)) {
+      (values[input.name] = values[input.name] || []).push(input.value);
+    } else {
+      values[input.name] = input.value;
+    }
+  }
+  // Blank rows are ignored rather than reported.
+  for (const kind of ["site", "surgeon"]) {
+    const names = values[kind + "_name"] || [], ids = values[kind + "_value"] || [];
+    const keep = names.map((n, i) => n.trim() || (ids[i] || "").trim());
+    values[kind + "_name"] = names.filter((_, i) => keep[i]);
+    values[kind + "_value"] = ids.filter((_, i) => keep[i]);
+  }
+  const result = JSON.parse(web.save_form(JSON.stringify(values), settingsText));
+  if (result.errors) {
+    const box = $("settings-error");
+    box.replaceChildren(el("p", { class: "notice-title" }, el("span", { class: "tag tag-error" }, "Error"),
+      " Settings not saved. Please fix:"), el("ul", {}, ...result.errors.map((e) => el("li", {}, e))));
+    box.hidden = false;
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  settingsText = result.settings;
+  const saved = await saveVault(settingsText);
+  openSettings(saved ? "Settings saved." : "Settings updated for now, but this browser won't let the page keep them after it closes.");
+  $("settings-status").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+$("settings-export").addEventListener("click", () => {
+  const url = URL.createObjectURL(new Blob([settingsText], { type: "application/json" }));
+  const link = el("a", { href: url, download: "settings.json" });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
+
+$("settings-import").addEventListener("change", async () => {
+  clearError("settings-error");
+  const file = $("settings-import").files[0];
+  if (!file) return;
+  if (file.size > 1024 * 1024) { showError("settings-error", "That file is too big to be a settings.json."); return; }
+  const text = await file.text();
+  const summary = JSON.parse(web.check_settings(text));
+  if (summary.error) { showError("settings-error", summary.error); $("settings-import").value = ""; return; }
+  if (!window.confirm("Replace all the settings in this browser with the ones in this file?")) {
+    $("settings-import").value = ""; return;
+  }
+  settingsText = text;
+  const saved = await saveVault(settingsText);
+  openSettings(`Loaded ${summary.sites} location(s) and ${summary.surgeons} surgeon(s) from the file` +
+    (saved ? "." : ", but this browser won't let the page keep them after it closes."));
+});
 
 // ------------------------------------------------------------ unlock / lock
 
@@ -237,7 +347,12 @@ $("unlock-form").addEventListener("submit", async (event) => {
   }
 });
 
-$("forgot").addEventListener("click", () => { vaultKey = null; openSetup(false); });
+$("forgot").addEventListener("click", () => {
+  if (!window.confirm("Start again? This clears the settings saved in this browser.")) return;
+  storageRemove(VAULT_KEY); storageRemove(FAILS_KEY);
+  vaultKey = null; vaultSalt = null; settingsText = null;
+  openSetup();
+});
 
 function lock() {
   settingsText = null; vaultKey = null; vaultSalt = null;
@@ -255,12 +370,14 @@ function resetIdleTimer() {
 for (const type of ["click", "keydown", "pointermove"]) document.addEventListener(type, resetIdleTimer, { passive: true });
 
 $("nav-lock").addEventListener("click", lock);
-$("nav-settings").addEventListener("click", () => openSetup(true));
+$("nav-settings").addEventListener("click", () => openSettings());
+$("nav-convert").addEventListener("click", () => unlocked());
+$("missing-settings").addEventListener("click", () => openSettings());
 
 function unlocked() {
   const summary = JSON.parse(web.check_settings(settingsText));
   $("settings-summary").textContent =
-    `Settings loaded: ${summary.sites} clinic location(s), ${summary.surgeons} surgeon(s).`;
+    `Your settings: ${summary.sites} clinic location(s), ${summary.surgeons} surgeon(s).`;
   const list = $("settings-missing-list");
   list.replaceChildren(...summary.missing.map((item) => Object.assign(document.createElement("li"), { textContent: item })));
   $("settings-missing").hidden = summary.missing.length === 0;
@@ -384,7 +501,7 @@ function renderResults(r) {
 
   if (r.groups.length) {
     parts.push(el("section", { class: "card" }, el("h2", {}, "What to fix"),
-      el("p", { class: "hint" }, "Problems grouped together, most rows first. Most are fixed with an updated settings.json."),
+      el("p", { class: "hint" }, "Problems grouped together, most rows first. Most are fixed on the Settings page."),
       table("Problems grouped", ["Rows", "Field", "Severity", "Problem"],
         r.groups.map(([isError, field, group, count]) => [String(count), field, severityTag(isError), group]))));
   }

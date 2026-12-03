@@ -91,3 +91,55 @@ def test_written_comment_never_returned():
 
 def test_date_formats_list():
     assert [key for key, _ in json.loads(web.date_formats())] == ["DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD"]
+
+
+def test_new_settings_has_fresh_secret_and_is_usable():
+    first, second = web.new_settings(), web.new_settings()
+    assert json.loads(first)["id_secret"] != json.loads(second)["id_secret"]
+    summary = json.loads(web.check_settings(first))
+    assert (summary["sites"], summary["surgeons"]) == (0, 0) and summary["missing"]
+
+
+def test_settings_form_never_includes_secret():
+    form = web.settings_form(SETTINGS)
+    assert BASE_SETTINGS["id_secret"] not in form
+    data = json.loads(form)
+    assert data["sites"] and data["surgeons"] and data["fixed"] and data["q_completed"]
+
+
+def _form_from(settings_text, **changes):
+    data = json.loads(web.settings_form(settings_text))
+    values = {key: value for key, _label, _req, value in data["fixed"]}
+    values.update({f"q_completed_{key}": value for key, _label, value in data["q_completed"]})
+    values["id_hash_length"] = data["id_hash_length"]
+    values["set1_date_format"] = data["date_format"]
+    for kind in ("site", "surgeon"):
+        rows = data[kind + "s"]
+        values[kind + "_name"] = [name for name, _ in rows]
+        values[kind + "_value"] = [value for _, value in rows]
+    values.update(changes)
+    return json.dumps(values)
+
+
+def test_save_form_round_trip_keeps_secret():
+    form = _form_from(SETTINGS, site_name=["Example Clinic Leeds"], site_value=["PHIN-123"])
+    saved = json.loads(web.save_form(form, SETTINGS))
+    settings = json.loads(saved["settings"])
+    assert settings["sites"] == {"Example Clinic Leeds": "PHIN-123"}
+    assert settings["id_secret"] == BASE_SETTINGS["id_secret"]
+    assert settings["surgeons"] == BASE_SETTINGS["surgeons"]
+
+
+def test_save_form_reports_errors():
+    form = _form_from(SETTINGS, surgeon_name=["Jordan Testwell"], surgeon_value=["12"], site_name=["Somewhere"], site_value=[""])
+    errors = json.loads(web.save_form(form, SETTINGS))["errors"]
+    assert any("7 digits" in e for e in errors) and any("needs a PHIN site ID" in e for e in errors)
+
+
+def test_fresh_settings_can_be_filled_in_and_converted():
+    fresh = web.new_settings()
+    filled = dict(json.loads(fresh), **{k: v for k, v in BASE_SETTINGS.items() if k != "id_secret"})
+    form = _form_from(json.dumps(filled))
+    saved = json.loads(web.save_form(form, fresh))["settings"]
+    assert json.loads(saved)["id_secret"] == json.loads(fresh)["id_secret"]
+    assert run([WORKED_EXAMPLE], saved)["exported"] == 1
