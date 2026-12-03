@@ -40,7 +40,10 @@
     <!-- Loading -->
     <section id="view-loading">
       <h1>Loading the converter</h1>
-      <p id="loading-text">Getting things ready. The first time can take up to a minute; after that it's quicker.</p>
+      <div class="card loader">
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="loading-text">Getting things ready. The first time can take up to a minute; after that it's quicker.</p>
+      </div>
       <div id="loading-error" class="notice notice-error" role="alert" hidden></div>
     </section>
 
@@ -76,6 +79,12 @@
     <!-- Unlocked: convert -->
     <section id="view-convert" hidden>
       <h1>Convert survey export</h1>
+      <p class="lead">Turn your clinic's survey export into a PHIN Set 2 file, checked row by row.</p>
+      <ol class="steps">
+        <li>Choose the Set 1 export</li>
+        <li>Check the date format</li>
+        <li>Download the Set 2 file</li>
+      </ol>
       <p class="hint" id="settings-summary"></p>
       <div id="settings-missing" class="notice notice-error" role="alert" hidden>
         <p class="notice-title"><span class="tag tag-error">Settings incomplete</span> No Excel file can be made until these are filled in:</p>
@@ -91,7 +100,7 @@
           <div id="date-format-choices"></div>
         </fieldset>
         <p class="form-actions"><button type="submit" class="button" id="convert-button">Convert</button></p>
-        <p class="hint">The file is read here in your browser. It is never uploaded or sent anywhere.</p>
+        <p class="privacy">Read here in your browser. Never uploaded or sent anywhere.</p>
       </form>
       <div id="convert-error" class="notice notice-error" role="alert" hidden></div>
       <div id="results" hidden></div>
@@ -100,7 +109,7 @@
     <!-- Unlocked: edit settings -->
     <section id="view-settings" hidden>
       <h1>Settings</h1>
-      <p class="hint">Saved only in this browser, locked with your password.</p>
+      <p class="lead">Your clinic locations, surgeons and PHIN codes. Saved only in this browser, locked with your password.</p>
       <div id="settings-status" class="notice notice-success" role="status" hidden></div>
       <div id="settings-error" class="notice notice-error" role="alert" hidden></div>
       <form id="settings-form" novalidate></form>

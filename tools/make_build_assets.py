@@ -17,9 +17,11 @@ from phin import APP_AUTHOR, APP_NAME, APP_VERSION  # noqa: E402
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
 SAMPLES = 4
 
-BLUE = (0x1F, 0x4E, 0x79)
+INDIGO = (0x4F, 0x46, 0xE5)
+TEAL = (0x0D, 0x94, 0x88)
 WHITE = (0xFF, 0xFF, 0xFF)
-GOLD = (0xF2, 0xA9, 0x00)
+SOFT_WHITE = (0xE4, 0xEE, 0xF5)  # the hangers: white at 85% over the background
+AMBER = (0xFB, 0xBF, 0x24)
 
 
 def in_rounded_rect(x, y, left, top, right, bottom, radius):
@@ -48,14 +50,20 @@ def near_segment(x, y, a, b, half_width):
 
 def colour_at(x, y):
     """Colour of the logo at (x, y) in 64-unit space, or None if transparent."""
-    if not in_rounded_rect(x, y, 0, 0, 64, 64, 14):
+    if not in_rounded_rect(x, y, 0, 0, 64, 64, 16):
         return None
-    tick = ((22, 30.5), (29, 37.5), (42, 23.5))
-    if near_segment(x, y, tick[0], tick[1], 2.5) or near_segment(x, y, tick[1], tick[2], 2.5):
-        return GOLD
-    if in_rounded_rect(x, y, 8, 14, 56, 46, 6) or in_triangle(x, y, (20, 45), (30, 45), (20, 54)):
+    for px in (14, 50):
+        if near_segment(x, y, (px, 44), (px, 54), 2.75):
+            return AMBER
+    if near_segment(x, y, (7, 44), (57, 44), 2):
         return WHITE
-    return BLUE
+    if y <= 44 and abs(((x - 32) ** 2 + (y - 44) ** 2) ** 0.5 - 18) <= 3:
+        return WHITE
+    for hx, top in ((23, 28.4), (32, 26), (41, 28.4)):
+        if near_segment(x, y, (hx, top), (hx, 44), 1.25):
+            return SOFT_WHITE
+    t = (x + y) / 128  # diagonal gradient, top left to bottom right
+    return tuple(round(a + (b - a) * t) for a, b in zip(INDIGO, TEAL))
 
 
 def render(size):

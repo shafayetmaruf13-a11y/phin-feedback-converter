@@ -1,6 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FeedbackBridge">
-  <!-- Same drawing as tools/make_build_assets.py uses for the .exe icon -->
-  <rect width="64" height="64" rx="14" fill="#1f4e79"/>
-  <path d="M14 14h36a6 6 0 0 1 6 6v20a6 6 0 0 1-6 6H30l-10 8v-8h-6a6 6 0 0 1-6-6V20a6 6 0 0 1 6-6z" fill="#ffffff"/>
-  <path d="M22 30.5l7 7 13-14" fill="none" stroke="#f2a900" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Same drawing as tools/make_build_assets.py uses for the .exe icon:
+       a bridge arch joining two points (the survey export and PHIN). -->
+  <defs>
+    <linearGradient id="fb-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#0d9488"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#fb-bg)"/>
+  <g stroke="#ffffff" fill="none" stroke-linecap="round">
+    <path d="M23 28.4V44M32 26V44M41 28.4V44" stroke-width="2.5" opacity=".85"/>
+    <path d="M14 44A18 18 0 0 1 50 44" stroke-width="6"/>
+    <path d="M7 44H57" stroke-width="4"/>
+  </g>
+  <path d="M14 44V54M50 44V54" stroke="#fbbf24" stroke-width="5.5" stroke-linecap="round"/>
 </svg>
