@@ -195,8 +195,8 @@ To update, they replace only the .exe and keep their `config` folder.
 
 The same conversion code also runs as a web page, with nothing to install:
 
-- Live link (from `main`): `https://<owner>.github.io/phin-feedback-converter/`
-- Test copy (from `dev`): `https://<owner>.github.io/phin-feedback-converter/dev/` (made-up files only)
+- Live link (from `main`): https://shafayetmaruf13-a11y.github.io/phin-feedback-converter/
+- Test copy (from `dev`): https://shafayetmaruf13-a11y.github.io/phin-feedback-converter/dev/ (made-up files only)
 
 How it works:
 
