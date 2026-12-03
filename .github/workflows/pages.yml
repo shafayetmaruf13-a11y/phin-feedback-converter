@@ -64,28 +64,12 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
-      # GitHub has sometimes reported a deployment as successful while still serving the
-      # previous one (seen when main and dev deploy the same commit minutes apart).
-      # So check the live site, and deploy once more if it isn't serving this build.
+      # Pages names each deployment after the commit. A second deployment of a commit that was
+      # deployed minutes earlier (e.g. main fast-forwarded to what dev just deployed) is reported
+      # as a success but ignored, so merges into main use --no-ff to give main its own commit.
+      # This check makes the run fail, instead of claiming success, if the live site is stale.
       - name: Check the live site
         id: check
-        continue-on-error: true
-        run: |
-          want="${{ github.run_id }}-${{ github.run_attempt }}"
-          url="${{ steps.deployment.outputs.page_url }}build.txt"
-          for i in $(seq 1 20); do
-            got=$(curl -fsS -H "Cache-Control: no-cache" "$url?check=$RANDOM$i" || true)
-            if [ "$got" = "$want" ]; then echo "Live site is serving this build."; exit 0; fi
-            sleep 15
-          done
-          echo "::warning::Live site is still serving '$got', expected '$want'."
-          exit 1
-      - name: Deploy again
-        if: steps.check.outcome == 'failure'
-        id: redeploy
-        uses: actions/deploy-pages@v4
-      - name: Check the live site again
-        if: steps.check.outcome == 'failure'
         run: |
           want="${{ github.run_id }}-${{ github.run_attempt }}"
           url="${{ steps.deployment.outputs.page_url }}build.txt"
