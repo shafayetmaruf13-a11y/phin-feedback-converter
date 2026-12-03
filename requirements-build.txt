@@ -1,0 +1,3 @@
+-r requirements.txt
+# Only needed to build the standalone .exe (build_exe.bat); not used at run time.
+pyinstaller>=6.16

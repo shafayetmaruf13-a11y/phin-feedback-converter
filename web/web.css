@@ -1,0 +1,26 @@
+/* Browser version additions; style.css is the desktop app's shared stylesheet. */
+[hidden] { display: none !important; }
+.auth-box { max-width: 30rem; }
+.auth-box input[type="password"],
+.auth-box input[type="file"] { margin-bottom: .9rem; }
+input[type="password"] {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: .5rem .6rem;
+}
+.site-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
+.nav-button {
+  font: inherit; color: var(--brand-text); background: none; border: 0; padding: .2rem 0;
+  border-bottom: 2px solid transparent; cursor: pointer;
+}
+.nav-button:hover, .nav-button:focus-visible { border-bottom-color: var(--brand-text); }
+.link-button {
+  font: inherit; color: var(--brand); background: none; border: 0; padding: 0;
+  text-decoration: underline; cursor: pointer;
+}
+.button[disabled] { opacity: .6; cursor: progress; }
+.download-buttons { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: .75rem; }

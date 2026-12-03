@@ -1,0 +1,21 @@
+# Real settings hold the ID secret and clinic configuration
+config/settings.json
+config/*.tmp
+
+# Never commit spreadsheets: real ones hold patient data, and the test
+# fixture workbook is rebuilt by tests/fixtures/make_fixtures.py
+*.xlsx
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# PyInstaller output (build_exe.bat)
+build/
+dist/
+# Ready-to-share copy: contains the real settings.json and its secret
+share/
+config/users.json
+config/shortcut_created.txt

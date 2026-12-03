@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Results · FeedbackBridge{% endblock %}
+{% block content %}
+<h1>Conversion results</h1>
+<p class="hint">Timestamps read as <strong>{{ date_format }}</strong>, as chosen when uploading. If that was wrong, <a href="{{ url_for('index') }}">convert the file again</a> with the right format.</p>
+
+{% if missing %}
+<div class="notice notice-error" role="alert">
+  <p class="notice-title"><span class="tag tag-error">No file made</span> No Excel file was made because some required settings are empty.</p>
+  <p>The survey file was read and checked (counts below), but PHIN needs these values in every row. Fill them in, then convert the file again:</p>
+  <ul>{% for item in missing %}<li>{{ item }}</li>{% endfor %}</ul>
+  <p class="hint">Settings file in use: <code>{{ settings_path }}</code></p>
+  <p><a href="{{ url_for('settings_page') }}" class="button">Go to Settings</a></p>
+</div>
+{% elif exported == 0 %}
+<div class="notice notice-error" role="status">
+  <p class="notice-title"><span class="tag tag-error">Error</span> No rows could be exported.</p>
+  <p>Fix the problems listed below and convert the file again.</p>
+</div>
+{% elif errors %}
+<div class="notice notice-error" role="status">
+  <p class="notice-title"><span class="tag tag-error">Errors found</span> {{ exported }} of {{ rows_read }} rows are ready; {{ excluded }} {{ 'was' if excluded == 1 else 'were' }} left out.</p>
+</div>
+{% else %}
+<div class="notice notice-success" role="status">
+  <p class="notice-title"><span class="tag tag-success">Success</span> All {{ exported }} rows converted{% if warnings %}, with {{ warnings }} warning{{ 's' if warnings != 1 }} to review{% endif %}.</p>
+</div>
+{% endif %}
+
+<dl class="stats">
+  <div class="stat"><dt>Rows read</dt><dd>{{ rows_read }}</dd></div>
+  <div class="stat stat-success"><dt>Exported</dt><dd>{{ exported }}</dd></div>
+  <div class="stat"><dt>Excluded</dt><dd>{{ excluded }}</dd></div>
+  <div class="stat stat-error"><dt>Errors</dt><dd>{{ errors }}</dd></div>
+  <div class="stat stat-warning"><dt>Warnings</dt><dd>{{ warnings }}</dd></div>
+</dl>
+
+{% for severity, notice in notices %}
+{% if severity == error_label %}
+<div class="notice notice-error" role="alert">
+  <p class="notice-title"><span class="tag tag-error">Check dates</span> {{ notice }}</p>
+</div>
+{% else %}
+<div class="notice notice-warning" role="status">
+  <p class="notice-title"><span class="tag tag-warning">Dates</span> {{ notice }}</p>
+</div>
+{% endif %}
+{% endfor %}
+
+{% if first_date %}
+<p><strong>Dates in this file:</strong> {{ first_date.strftime('%d %b %Y') }} to {{ last_date.strftime('%d %b %Y') }}.
+  <span class="hint">If that isn't the period you expected, the date format is probably wrong.</span></p>
+{% endif %}
+
+{% if issue_groups %}
+<section class="card">
+  <h2>What to fix</h2>
+  <p class="hint">Problems grouped together, most rows first. Most are fixed by adding a surgeon or clinic location in
+    <a href="{{ url_for('settings_page') }}">Settings</a> and converting again.</p>
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Problems grouped">
+    <table class="issues">
+      <thead><tr><th scope="col">Rows</th><th scope="col">Field</th><th scope="col">Severity</th><th scope="col">Problem</th></tr></thead>
+      <tbody>
+      {% for severity, field, group, count in issue_groups %}
+        <tr>
+          <td>{{ count }}</td>
+          <td>{{ field }}</td>
+          <td>{% if severity == error_label %}<span class="tag tag-error">Error</span>{% else %}<span class="tag tag-warning">Warning</span>{% endif %}</td>
+          <td>{{ group }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if token %}
+<section class="card">
+  <h2>Download</h2>
+  <form method="get" action="{{ url_for('download', token=token) }}" class="download-form">
+    {% if includable %}
+    <label class="checkbox">
+      <input type="checkbox" name="include_errors" value="1">
+      Include rows with errors (not recommended) — adds {{ includable }} row{{ 's' if includable != 1 }}
+    </label>
+    {% endif %}
+    <button type="submit" class="button">Download {{ filename }}</button>
+  </form>
+  <p class="hint">The file can be downloaded once. It is then deleted from this computer, or after 30 minutes if not downloaded.
+    Empty responses, duplicates and rows without a Patient ID are never included.</p>
+</section>
+{% endif %}
+
+<section>
+  <h2>Every issue, by row</h2>
+  {% if issues %}
+  <div class="table-scroll" tabindex="0" role="region" aria-label="Issues table">
+    <table class="issues">
+      <thead><tr><th scope="col">Set 1 row</th><th scope="col">Field</th><th scope="col">Severity</th><th scope="col">Problem</th></tr></thead>
+      <tbody>
+      {% for issue in issues %}
+        <tr>
+          <td>{{ issue.row }}</td>
+          <td>{{ issue.field }}</td>
+          <td>{% if issue.severity == error_label %}<span class="tag tag-error">Error</span>{% else %}<span class="tag tag-warning">Warning</span>{% endif %}</td>
+          <td>{{ issue.problem }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if more_issues %}
+  <p class="hint">Showing the first {{ issues|length }} issues.
+    {% if token %}{{ more_issues }} more are listed in the ISSUES sheet of the download.
+    {% else %}{{ more_issues }} more aren't shown; they'll be in the ISSUES sheet once a file can be made.{% endif %}</p>
+  {% endif %}
+  {% else %}
+  <p>No issues found.</p>
+  {% endif %}
+</section>
+
+<p><a href="{{ url_for('index') }}" class="button button-secondary">Convert another file</a></p>
+{% endblock %}

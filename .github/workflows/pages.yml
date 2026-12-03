@@ -1,0 +1,64 @@
+# Publishes the browser version on GitHub Pages:
+#   main -> https://<owner>.github.io/phin-feedback-converter/       (live link)
+#   dev  -> https://<owner>.github.io/phin-feedback-converter/dev/   (test copy)
+# Both are rebuilt whenever either branch changes. The site holds code only:
+# never settings, secrets or spreadsheets (tools/build_web.py refuses them).
+name: Pages
+
+on:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          path: dev
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test both branches
+        run: |
+          python -m pip install --quiet -r dev/requirements-dev.txt
+          for branch in main dev; do
+            if [ -f "$branch/tests/test_web.py" ]; then (cd "$branch" && python -m pytest -q tests/test_web.py tests/test_convert.py); fi
+          done
+      - name: Build site
+        run: |
+          if [ -f main/tools/build_web.py ]; then
+            python main/tools/build_web.py site
+          else
+            mkdir -p site
+            printf '<!doctype html><meta charset="utf-8"><title>FeedbackBridge</title><p>The browser version is coming soon.</p>' > site/index.html
+          fi
+          python dev/tools/build_web.py site/dev test
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

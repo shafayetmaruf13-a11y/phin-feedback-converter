@@ -1,0 +1,70 @@
+# Prod: every push to main (normally a merged pull request from dev) is
+# tested, built into the .exe and published as a GitHub Release.
+# The release never contains settings.json or the ID secret; colleagues get
+# settings.json from you privately.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt -r requirements-build.txt
+      - name: Test
+        run: python -m pytest -q
+      - name: Icon and version details
+        run: python tools/make_build_assets.py build
+      - name: Build the .exe
+        shell: cmd
+        run: >
+          python -m PyInstaller --noconfirm --clean --onefile --console
+          --name "FeedbackBridge"
+          --icon "%CD%\build\app.ico"
+          --version-file "%CD%\build\version_info.txt"
+          --add-data "%CD%\templates;templates"
+          --add-data "%CD%\static;static"
+          --add-data "%CD%\config\settings.example.json;config"
+          --distpath "%CD%\build\out" --workpath "%CD%\build" --specpath "%CD%\build"
+          "%CD%\app.py"
+      - name: Package
+        shell: pwsh
+        run: |
+          $folder = "release\FeedbackBridge"
+          New-Item -ItemType Directory -Force "$folder\config" | Out-Null
+          Copy-Item "build\out\FeedbackBridge.exe" $folder
+          Copy-Item HOW_TO_USE.txt $folder
+          Set-Content "$folder\config\PUT settings.json HERE.txt" -Encoding utf8 -Value @(
+            "Copy the settings.json you were given into this config folder before the first run.",
+            "Everyone must use the same settings.json so feedback IDs match.")
+          Compress-Archive -Path $folder -DestinationPath "release\FeedbackBridge.zip" -Force
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Select-String -Path phin\__init__.py -Pattern 'APP_VERSION = "(.+)"').Matches[0].Groups[1].Value
+          $tag = "v$version-build${{ github.run_number }}"
+          $notes = @"
+          Built from main at commit ${{ github.sha }}.
+
+          To install: download FeedbackBridge.zip, extract it, copy your shared settings.json
+          into the config folder, then run FeedbackBridge.exe.
+          Updating: replace only the .exe; keep your config folder.
+          "@
+          gh release create $tag "release\FeedbackBridge.zip" --title "FeedbackBridge $version (build ${{ github.run_number }})" --notes $notes --target ${{ github.sha }}

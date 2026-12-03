@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <meta name="author" content="{{ app_author }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <img class="brand-logo" src="{{ url_for('static', filename='logo.svg') }}" alt="" width="36" height="36">
+        <span class="brand-text">
+          <span class="brand-name">{{ app_name }}</span>
+          <span class="brand-org">{{ app_tagline }}</span>
+        </span>
+      </a>
+      <nav aria-label="Main">
+        <a href="{{ url_for('index') }}" {% if request.endpoint in ('index', 'convert') %}aria-current="page"{% endif %}>Convert</a>
+        <a href="{{ url_for('settings_page') }}" {% if request.endpoint == 'settings_page' %}aria-current="page"{% endif %}>Settings</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main" class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>{{ app_name }} version {{ app_version }} · runs on this computer only</span>
+      <span>Built by <strong>{{ app_author }}</strong> · not affiliated with PHIN</span>
+    </div>
+  </footer>
+</body>
+</html>

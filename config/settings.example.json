@@ -1,0 +1,17 @@
+{
+  "provider_identifier": "",
+  "sites": { "Example Clinic Cardiff": "" },
+  "surgeons": { "Jordan Testwell": "7000001" },
+  "q_completed_codes": { "both": "", "consultant_only": "", "site_only": "" },
+  "collection": "",
+  "deleted_flag": "N",
+  "test_submission_flag": "N",
+  "version": "",
+  "admincat": "",
+  "s_q1_output": "",
+  "unused_question_output": "",
+  "id_prefix": "SC",
+  "id_hash_length": 16,
+  "set1_date_format": "DD/MM/YYYY",
+  "id_secret": ""
+}

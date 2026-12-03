@@ -1,0 +1,58 @@
+FeedbackBridge - how to use
+====================================
+
+Starting it
+-----------
+1. Copy this whole folder somewhere permanent, for example your
+   Documents folder. If you received a .zip, right-click it and choose
+   "Extract All" first. Don't run the app from inside the zip or from
+   an email.
+2. Double-click "FeedbackBridge.exe".
+   A black window opens and your web browser shows the app at
+   http://127.0.0.1:5000
+   The first time, it also puts a "FeedbackBridge" shortcut on
+   your desktop. Use that shortcut from then on.
+3. Keep the black window open while you work. Close it to stop the app.
+
+Don't move the folder after the first run, or the desktop shortcut
+stops working. If you do move it, delete the old shortcut and
+config\shortcut_created.txt, then run the .exe again.
+
+If Windows shows "Windows protected your PC", click "More info" and then
+"Run anyway". This appears because the program is made in-house rather
+than bought from a software company.
+
+Settings
+--------
+The first time it runs, the app creates a "config" folder next to the
+.exe containing settings.json. That file holds the clinic sites, surgeon
+GMC numbers, PHIN codes and a secret used to build feedback IDs.
+
+IMPORTANT: everyone must use the SAME settings.json. The folder you were
+given already contains it in "config" - keep it there and don't delete
+it. If two people use different
+settings files, the same survey response gets a different
+UNIQUE_FEEDBACK_ID depending on who converts it, and PHIN sees
+duplicates.
+
+Converting a file
+-----------------
+1. Open the Convert page and choose the survey export (.xlsx).
+   Best: download it from Google Sheets (File > Download > Microsoft
+   Excel) and upload it without opening and re-saving it in Excel.
+2. Choose how dates are written in its Timestamp column. The survey
+   writes dates month first, so this is usually MM/DD/YYYY.
+3. Press Convert. Check "Dates in this file" shows the period you
+   expected, and read any red messages.
+4. Use "What to fix" to see problems grouped (for example a surgeon
+   missing from Settings), then press Download.
+
+Clicking inside the black window is safe: it doesn't pause the app.
+
+Privacy
+-------
+The app runs only on your own computer and never connects to the
+internet. Uploaded files are not saved. Patient IDs, initials,
+procedures and comments are never copied into the output. Downloads
+are deleted from the computer after they are downloaded, or after
+30 minutes.

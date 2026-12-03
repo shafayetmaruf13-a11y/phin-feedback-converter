@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Convert patient feedback for PHIN</h1>
+
+{% if missing %}
+<div class="notice notice-error" role="status">
+  <p class="notice-title"><span class="tag tag-error">Settings incomplete</span> You won't get an Excel file until these settings are filled in:</p>
+  <ul>{% for item in missing %}<li>{{ item }}</li>{% endfor %}</ul>
+  <p class="hint">Settings file in use: <code>{{ settings_path }}</code></p>
+  <p><a href="{{ url_for('settings_page') }}" class="button">Go to Settings</a></p>
+</div>
+{% endif %}
+
+{% if error %}
+<div class="notice notice-error" role="alert">
+  <p class="notice-title"><span class="tag tag-error">Error</span> {{ error }}</p>
+  {% if found_headers %}
+  <details open>
+    <summary>Column headers found in the file ({{ found_headers|length }})</summary>
+    <ol class="header-list">{% for header in found_headers %}<li>{{ header }}</li>{% endfor %}</ol>
+  </details>
+  {% endif %}
+</div>
+{% endif %}
+
+<section class="card">
+  <form method="post" action="{{ url_for('convert') }}" enctype="multipart/form-data" class="upload-form">
+    <label for="file" class="field-label">Survey export (.xlsx)</label>
+    <input type="file" id="file" name="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+    <p class="hint">Maximum 10 MB. The file is read in memory and is not saved.</p>
+
+    <fieldset class="choices">
+      <legend class="field-label">How are dates written in this file's Timestamp column?</legend>
+      <p class="hint">Text dates are read only in the format you choose; any that don't match are listed as errors, never guessed.
+        The clinic's survey exports seen so far write dates month first (7/13/2026 is 13 July), so that is usually <strong>MM/DD/YYYY</strong>.
+        If the file mixes text dates with Excel date cells, Excel has swapped day and month in some of them; choosing MM/DD/YYYY swaps those back.
+        Best of all, download the responses straight from Google Sheets (File → Download → Microsoft Excel) without opening and re-saving them in Excel.</p>
+      {% for key, (description, _, _) in date_formats.items() %}
+      <label class="checkbox">
+        <input type="radio" name="date_format" value="{{ key }}" {% if date_format == key %}checked{% endif %} required>
+        <span><strong>{{ key }}</strong> — {{ description }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+
+    <button type="submit" class="button">Convert</button>
+  </form>
+</section>
+
+<section class="explainer">
+  <h2>What this does</h2>
+  <ol>
+    <li>Reads the first sheet of the clinic's patient feedback survey export (Set 1).</li>
+    <li>Turns each response into a row in PHIN's submission format (Set 2), using the site IDs, surgeon GMC numbers and codes in <a href="{{ url_for('settings_page') }}">Settings</a>.</li>
+    <li>Checks every row. Rows with errors are left out and listed so you can fix them.</li>
+    <li>Gives you an Excel file to download with three sheets: <strong>PHIN_SUBMISSION</strong>, <strong>ISSUES</strong> and <strong>SUMMARY</strong>.</li>
+  </ol>
+  <p class="hint">Patient IDs, initials, procedures and free-text comments are never copied into the output.</p>
+</section>
+{% endblock %}

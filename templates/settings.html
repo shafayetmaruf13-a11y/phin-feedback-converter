@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Settings · FeedbackBridge{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<p class="hint">Settings file in use: <code>{{ settings_path }}</code>. Everyone converting for the clinic must use the same settings file.</p>
+
+{% if saved %}
+<div class="notice notice-success" role="status">
+  <p class="notice-title"><span class="tag tag-success">Saved</span> Settings saved</p>
+</div>
+{% endif %}
+
+{% if notice %}
+<div class="notice notice-warning" role="status">
+  <p class="notice-title"><span class="tag tag-warning">Not saved yet</span> {{ notice }}</p>
+</div>
+{% endif %}
+
+{% if errors %}
+<div class="notice notice-error" role="alert">
+  <p class="notice-title"><span class="tag tag-error">Error</span> Settings not saved. Please fix:</p>
+  <ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<form method="post" action="{{ url_for('settings_page') }}">
+  <input type="hidden" name="blank_rows" value="{{ blank_rows }}">
+  <section class="card">
+    <h2>Set 1 export</h2>
+    <fieldset class="choices">
+      <legend class="field-label">Default date format</legend>
+      <p class="hint">This is pre-selected on the Convert page. You choose the actual format each time you upload a file.</p>
+      {% for key, (description, _, _) in date_formats.items() %}
+      <label class="checkbox">
+        <input type="radio" name="set1_date_format" value="{{ key }}" {% if s['set1_date_format'] == key %}checked{% endif %}>
+        <span><strong>{{ key }}</strong> — {{ description }}</span>
+      </label>
+      {% endfor %}
+    </fieldset>
+  </section>
+
+  <section class="card">
+    <h2>Fixed values</h2>
+    <p class="hint">Fields marked <strong>required</strong> must be filled in before a file can be downloaded. Several still need confirming with PHIN; see the README.</p>
+    <div class="field-grid">
+      {% for key, label, required in fixed_fields %}
+      <div class="field">
+        <label for="{{ key }}" class="field-label">{{ label }}{% if required %} <span class="required">required</span>{% endif %}</label>
+        <input type="text" id="{{ key }}" name="{{ key }}" value="{{ s[key] }}" autocomplete="off"{% if key == 'collection' %} aria-describedby="collection-codes"{% endif %}>
+        {% if key == 'collection' %}
+        <p class="hint" id="collection-codes">PHIN codes: 1 SMS / text / app · 2 tablet or kiosk at discharge · 3 paper at discharge · 4 paper sent home · 5 telephone · 6 online once home · 7 other</p>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <div class="field">
+        <label for="id_hash_length" class="field-label">UNIQUE_FEEDBACK_ID hash length (8–64)</label>
+        <input type="text" id="id_hash_length" name="id_hash_length" value="{{ s['id_hash_length'] }}" inputmode="numeric" autocomplete="off">
+        <p class="hint">Default 16, giving an 18-character ID with the prefix. Changing this or the prefix changes every ID.</p>
+      </div>
+    </div>
+
+    <h3>Q_COMPLETED codes <span class="required">required</span></h3>
+    <div class="field-grid">
+      {% for key, label in q_fields %}
+      <div class="field">
+        <label for="q_completed_{{ key }}" class="field-label">{{ label }}</label>
+        <input type="text" id="q_completed_{{ key }}" name="q_completed_{{ key }}" value="{{ s['q_completed_codes'][key] }}" autocomplete="off">
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Sites</h2>
+    <p class="hint">Clinic location exactly as patients choose it in the survey → PHIN site ID. Case and extra spaces are ignored. Fill in as many blank rows as you need; for more, press <strong>More blank rows</strong> at the bottom of the page.</p>
+    <div class="table-scroll">
+      <table class="edit-table">
+        <thead><tr><th scope="col">Clinic location</th><th scope="col">PHIN site ID</th><th scope="col">Delete</th></tr></thead>
+        <tbody>
+        {% for name, value in sites %}
+          <tr>
+            <td><input type="text" name="site_name" value="{{ name }}" aria-label="Clinic location {{ loop.index }}"></td>
+            <td><input type="text" name="site_value" value="{{ value }}" aria-label="PHIN site ID for {{ name }}"></td>
+            <td><input type="checkbox" name="site_delete" value="{{ loop.index0 }}" aria-label="Delete {{ name }}"></td>
+          </tr>
+        {% endfor %}
+        {% for n in range(blank_rows) %}
+          <tr class="add-row">
+            <td><input type="text" name="site_name_new" placeholder="Add site: location name" aria-label="New clinic location {{ n + 1 }}"></td>
+            <td><input type="text" name="site_value_new" placeholder="PHIN site ID" aria-label="New PHIN site ID {{ n + 1 }}"></td>
+            <td></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Surgeons</h2>
+    <p class="hint">Surgeon name as it appears in the survey → 7-digit GMC number (digits only; the app adds the "C"). Titles such as Mr or Dr are ignored when matching. Fill in as many blank rows as you need.</p>
+    <div class="table-scroll">
+      <table class="edit-table">
+        <thead><tr><th scope="col">Surgeon name</th><th scope="col">GMC number</th><th scope="col">Delete</th></tr></thead>
+        <tbody>
+        {% for name, value in surgeons %}
+          <tr>
+            <td><input type="text" name="surgeon_name" value="{{ name }}" aria-label="Surgeon name {{ loop.index }}"></td>
+            <td><input type="text" name="surgeon_value" value="{{ value }}" inputmode="numeric" maxlength="7" aria-label="GMC number for {{ name }}"></td>
+            <td><input type="checkbox" name="surgeon_delete" value="{{ loop.index0 }}" aria-label="Delete {{ name }}"></td>
+          </tr>
+        {% endfor %}
+        {% for n in range(blank_rows) %}
+          <tr class="add-row">
+            <td><input type="text" name="surgeon_name_new" placeholder="Add surgeon: name" aria-label="New surgeon name {{ n + 1 }}"></td>
+            <td><input type="text" name="surgeon_value_new" placeholder="7 digits" inputmode="numeric" maxlength="7" aria-label="New surgeon GMC number {{ n + 1 }}"></td>
+            <td></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="form-actions">
+    <button type="submit" name="action" value="save" class="button">Save settings</button>
+    <button type="submit" name="action" value="more_rows" class="button button-secondary">More blank rows</button>
+  </p>
+  <p class="hint">Saving also gives you a fresh set of blank rows, so there is no limit on how many sites or surgeons you can add.</p>
+</form>
+{% endblock %}

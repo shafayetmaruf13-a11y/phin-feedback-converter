@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ app_name }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+<div class="notice notice-error" role="alert">
+  <p>{{ message }}</p>
+  {% if show_settings_path %}<p class="hint">Settings file: <code>{{ settings_path }}</code></p>{% endif %}
+</div>
+<p><a href="{{ url_for('index') }}" class="button button-secondary">Back to Convert</a></p>
+{% endblock %}
