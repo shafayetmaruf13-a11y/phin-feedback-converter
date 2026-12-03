@@ -170,7 +170,13 @@ $("setup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   clearError("setup-error");
   const password = $("setup-password").value;
-  if (!setupText) { showError("setup-error", "Choose the settings.json file first."); return; }
+  if (!setupText) {
+    showError("setup-error", $("setup-file").files.length
+      ? "That settings file can't be used (see the message above the button). Choose the settings.json you were given."
+      : "No settings file chosen yet. Click \"Choose File\" and pick the settings.json you were given, then press Save and continue.");
+    $("setup-file").focus();
+    return;
+  }
   if (replacingSettings && vaultKey) {
     settingsText = setupText;
     setupText = null;
