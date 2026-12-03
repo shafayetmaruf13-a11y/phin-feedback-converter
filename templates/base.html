@@ -6,6 +6,7 @@
   <title>{% block title %}{{ app_name }}{% endblock %}</title>
   <meta name="author" content="{{ app_author }}">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='logo.svg') }}">
+  <script src="{{ url_for('static', filename='theme.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
@@ -19,10 +20,13 @@
           <span class="brand-org">{{ app_tagline }}</span>
         </span>
       </a>
-      <nav aria-label="Main">
-        <a href="{{ url_for('index') }}" {% if request.endpoint in ('index', 'convert') %}aria-current="page"{% endif %}>Convert</a>
-        <a href="{{ url_for('settings_page') }}" {% if request.endpoint == 'settings_page' %}aria-current="page"{% endif %}>Settings</a>
-      </nav>
+      <div class="header-actions">
+        <nav aria-label="Main">
+          <a href="{{ url_for('index') }}" {% if request.endpoint in ('index', 'convert') %}aria-current="page"{% endif %}>Convert</a>
+          <a href="{{ url_for('settings_page') }}" {% if request.endpoint == 'settings_page' %}aria-current="page"{% endif %}>Settings</a>
+        </nav>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false"><span class="theme-icon" aria-hidden="true"></span><span class="theme-text">Dark</span></button>
+      </div>
     </div>
   </header>
   <main id="main" class="wrap">

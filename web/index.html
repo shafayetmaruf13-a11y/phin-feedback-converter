@@ -10,6 +10,7 @@
   <title>FeedbackBridge</title>
   <meta name="author" content="Shafayet Maruf">
   <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="web.css">
 </head>
@@ -24,11 +25,14 @@
           <span class="brand-org">Survey exports to PHIN Set 2</span>
         </span>
       </span>
-      <nav aria-label="Main" id="nav" hidden>
-        <button type="button" class="nav-button" id="nav-convert">Convert</button>
-        <button type="button" class="nav-button" id="nav-settings">Settings</button>
-        <button type="button" class="nav-button" id="nav-lock">Lock</button>
-      </nav>
+      <div class="header-actions">
+        <nav aria-label="Main" id="nav" hidden>
+          <button type="button" class="nav-button" id="nav-convert">Convert</button>
+          <button type="button" class="nav-button" id="nav-settings">Settings</button>
+          <button type="button" class="nav-button" id="nav-lock">Lock</button>
+        </nav>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false"><span class="theme-icon" aria-hidden="true"></span><span class="theme-text">Dark</span></button>
+      </div>
     </div>
   </header>
 

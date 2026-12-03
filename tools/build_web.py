@@ -40,6 +40,7 @@ def build(out, test=False):
         page.write_text(html.replace('<main id="main" class="wrap">', TEST_BANNER, 1), encoding="utf-8")
     shutil.copy2(ROOT / "static" / "style.css", out / "style.css")
     shutil.copy2(ROOT / "static" / "logo.svg", out / "logo.svg")
+    shutil.copy2(ROOT / "static" / "theme.js", out / "theme.js")
 
     package = out / "py" / "phin"
     package.mkdir(parents=True)

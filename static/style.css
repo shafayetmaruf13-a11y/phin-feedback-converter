@@ -1,6 +1,7 @@
 /* FeedbackBridge: shared by the desktop app and the browser version. Colours live in the variables below. */
 
 :root {
+  color-scheme: light;
   --bg: #f3f4fb;
   --surface: #ffffff;
   --surface-2: #f7f7fd;
@@ -35,7 +36,8 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #0e1022;
     --surface: #171a33;
     --surface-2: #1d2140;
@@ -57,6 +59,30 @@
     --success: #6ee7b7;
     --success-bg: #0f2f26;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1022;
+  --surface: #171a33;
+  --surface-2: #1d2140;
+  --text: #e8e9f5;
+  --muted: #a3a7c2;
+  --border: #2c3156;
+  --brand: #a5b4fc;
+  --brand-hover: #c7d2fe;
+  --brand-text: #14163a;
+  --accent: #5eead4;
+  --header-bg: linear-gradient(120deg, #1e1b4b 0%, #3730a3 50%, #115e59 100%);
+  --button-bg: linear-gradient(135deg, #818cf8, #2dd4bf);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+  --shadow-lift: 0 2px 4px rgba(0, 0, 0, .3), 0 14px 32px rgba(129, 140, 248, .2);
+  --error: #ff9b8f;
+  --error-bg: #3a1a20;
+  --warning: #fcd34d;
+  --warning-bg: #3a2c12;
+  --success: #6ee7b7;
+  --success-bg: #0f2f26;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -114,6 +140,21 @@ a:hover { color: var(--brand-hover); }
 .skip-link:focus { left: 1rem; z-index: 10; }
 
 /* Header and footer */
+.header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; }
+.theme-toggle {
+  display: inline-flex; align-items: center; gap: .45rem;
+  font: inherit; font-size: .9rem; font-weight: 600; color: var(--header-text);
+  background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 999px; padding: .3rem .8rem .3rem .45rem; cursor: pointer; transition: background .15s;
+}
+.theme-toggle:hover { background: rgba(255, 255, 255, .22); }
+.theme-icon {
+  width: 1.15rem; height: 1.15rem; border-radius: 50%; flex-shrink: 0;
+  background: var(--amber); box-shadow: inset -.38rem -.1rem 0 0 rgba(255, 255, 255, 0);
+  transition: box-shadow .2s, background .2s;
+}
+.theme-toggle[aria-pressed="false"] .theme-icon { background: transparent; box-shadow: inset -.38rem -.12rem 0 0 #fff; }
+
 .site-header {
   background: var(--header-bg);
   color: var(--header-text);
