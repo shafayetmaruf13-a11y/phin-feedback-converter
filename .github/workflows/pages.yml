@@ -49,6 +49,8 @@ jobs:
             printf '<!doctype html><meta charset="utf-8"><title>FeedbackBridge</title><p>The browser version is coming soon.</p>' > site/index.html
           fi
           python dev/tools/build_web.py site/dev test
+          # A marker unique to this run, so the deploy job can tell whether Pages is serving this build.
+          echo "${{ github.run_id }}-${{ github.run_attempt }}" > site/build.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
@@ -62,3 +64,35 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      # GitHub has sometimes reported a deployment as successful while still serving the
+      # previous one (seen when main and dev deploy the same commit minutes apart).
+      # So check the live site, and deploy once more if it isn't serving this build.
+      - name: Check the live site
+        id: check
+        continue-on-error: true
+        run: |
+          want="${{ github.run_id }}-${{ github.run_attempt }}"
+          url="${{ steps.deployment.outputs.page_url }}build.txt"
+          for i in $(seq 1 20); do
+            got=$(curl -fsS -H "Cache-Control: no-cache" "$url?check=$RANDOM$i" || true)
+            if [ "$got" = "$want" ]; then echo "Live site is serving this build."; exit 0; fi
+            sleep 15
+          done
+          echo "::warning::Live site is still serving '$got', expected '$want'."
+          exit 1
+      - name: Deploy again
+        if: steps.check.outcome == 'failure'
+        id: redeploy
+        uses: actions/deploy-pages@v4
+      - name: Check the live site again
+        if: steps.check.outcome == 'failure'
+        run: |
+          want="${{ github.run_id }}-${{ github.run_attempt }}"
+          url="${{ steps.deployment.outputs.page_url }}build.txt"
+          for i in $(seq 1 20); do
+            got=$(curl -fsS -H "Cache-Control: no-cache" "$url?check=$RANDOM$i" || true)
+            if [ "$got" = "$want" ]; then echo "Live site is serving this build."; exit 0; fi
+            sleep 15
+          done
+          echo "::warning::Live site is still serving '$got', expected '$want'."
+          exit 1
